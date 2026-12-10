@@ -136,6 +136,30 @@ cd backend
 ./gradlew test
 ```
 
+### Проверки контракта добавления сайта
+
+Класс `SiteControllerTests` проверяет оба примера добавления сайта. [Контракт POST /api/sites](docs/interface-contract.md)
+
+Для запуска этого класса нужен JDK 25. Gradle Wrapper загружает Gradle и зависимости при первом запуске. MockMvc выполняет HTTP-проверки с заглушками сервисов без отдельного запуска API и PostgreSQL.
+
+Из каталога `backend` выполните команды ниже. `bootJar` собирает исполняемый JAR в `backend/build/libs`.
+
+**Windows**
+
+```powershell
+.\gradlew.bat test --tests 'com.cloudcomment.site.api.SiteControllerTests' --no-daemon
+.\gradlew.bat bootJar --no-daemon
+```
+
+**macOS / Linux**
+
+```sh
+bash ./gradlew test --tests 'com.cloudcomment.site.api.SiteControllerTests' --no-daemon
+bash ./gradlew bootJar --no-daemon
+```
+
+Эти два шага выполняет workflow `Site API Contract` для pull request в `main`.
+
 ## Публичный виджет
 
 Виджет комментариев собирается как отдельный frontend bundle:
