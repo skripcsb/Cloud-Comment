@@ -168,16 +168,27 @@ class SiteControllerTests {
     }
 
     @Test
-    void createSiteReturnsCreatedSite() throws Exception {
+    void createSiteReturnsCreatedSiteFromContractExample() throws Exception {
         AuthenticatedUser currentUser = currentUser();
-        Site site = site(currentUser.id(), UUID.randomUUID());
+        Site site = new Site(
+            UUID.randomUUID(),
+            currentUser.id(),
+            "Cloud-Comment Lab 3",
+            "lab3-cc.example.com",
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            ModerationMode.PRE_MODERATION,
+            true,
+            List.of("https://lab3-cc.example.com"),
+            CREATED_AT,
+            UPDATED_AT
+        );
         when(currentUserService.getCurrentUser(eq("plain-session-token"), eq(com.cloudcomment.auth.domain.SessionAudience.ADMIN))).thenReturn(currentUser);
         when(siteService.createSite(
             eq(currentUser),
-            eq("Example site"),
-            eq("Example.COM"),
+            eq("Cloud-Comment Lab 3"),
+            eq("Lab3-CC.Example.com"),
             eq(ModerationMode.PRE_MODERATION),
-            eq(List.of("https://Example.com")),
+            eq(List.of("https://Lab3-CC.Example.com:443")),
             isNull(),
             isNull()
         )).thenReturn(site);
@@ -187,17 +198,20 @@ class SiteControllerTests {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
-                      "name": "Example site",
-                      "domain": "Example.COM",
+                      "name": "Cloud-Comment Lab 3",
+                      "domain": "Lab3-CC.Example.com",
                       "moderationMode": "PRE_MODERATION",
-                      "allowedOrigins": ["https://Example.com"]
+                      "allowedOrigins": ["https://Lab3-CC.Example.com:443"]
                     }
                     """))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.id", is(site.id().toString())))
             .andExpect(jsonPath("$.ownerId", is(currentUser.id().toString())))
-            .andExpect(jsonPath("$.domain", is("example.com")))
+            .andExpect(jsonPath("$.name", is("Cloud-Comment Lab 3")))
+            .andExpect(jsonPath("$.domain", is("lab3-cc.example.com")))
+            .andExpect(jsonPath("$.moderationMode", is("PRE_MODERATION")))
             .andExpect(jsonPath("$.isActive", is(true)))
+            .andExpect(jsonPath("$.allowedOrigins", contains("https://lab3-cc.example.com")))
             .andExpect(jsonPath("$.password").doesNotExist())
             .andExpect(jsonPath("$.passwordHash").doesNotExist());
     }
@@ -262,6 +276,33 @@ class SiteControllerTests {
             .andExpect(jsonPath("$.autoModeration.holdLinks", is(false)))
             .andExpect(jsonPath("$.autoModeration.blockLinks", is(true)))
             .andExpect(jsonPath("$.autoModeration.maxLinks", is(0)));
+    }
+
+    @Test
+    void createSiteRejectsBlankNameFromContractExample() throws Exception {
+        AuthenticatedUser currentUser = currentUser();
+        when(currentUserService.getCurrentUser(eq("plain-session-token"), eq(com.cloudcomment.auth.domain.SessionAudience.ADMIN))).thenReturn(currentUser);
+
+        mockMvc.perform(post("/api/sites")
+                .with(adminRequest("plain-session-token"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "name": "",
+                      "domain": "lab3-invalid-cc.example.com",
+                      "moderationMode": "PRE_MODERATION",
+                      "allowedOrigins": ["https://lab3-invalid-cc.example.com"]
+                    }
+                    """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error.code", is("VALIDATION_FAILED")))
+            .andExpect(jsonPath("$.error.message", is("Request validation failed")))
+            .andExpect(jsonPath("$.error.status", is(400)))
+            .andExpect(jsonPath("$.error.path", is("/api/sites")))
+            .andExpect(jsonPath("$.error.fields[*].field", contains("name")))
+            .andExpect(jsonPath("$.error.fields[0].code", is("NotBlank")));
+
+        verifyNoInteractions(siteService);
     }
 
     @Test
