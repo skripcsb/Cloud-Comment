@@ -1,4 +1,4 @@
-FROM eclipse-temurin:25-jdk-alpine AS build
+FROM eclipse-temurin:25-jdk-alpine AS source
 
 WORKDIR /workspace
 
@@ -6,7 +6,15 @@ COPY gradlew settings.gradle.kts build.gradle.kts ./
 COPY gradle ./gradle
 COPY src ./src
 
-RUN sed -i 's/\r$//' ./gradlew && chmod +x ./gradlew && ./gradlew bootJar --no-daemon
+RUN sed -i 's/\r$//' ./gradlew && chmod +x ./gradlew
+
+FROM source AS test-runner
+
+RUN ./gradlew test --tests com.cloudcomment.site.api.SiteControllerTests --test-dry-run --no-daemon
+
+FROM source AS build
+
+RUN ./gradlew bootJar --no-daemon
 
 FROM eclipse-temurin:25-jre-alpine
 

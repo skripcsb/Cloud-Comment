@@ -16,20 +16,12 @@ jobs:
   site-api-contract:
     name: Site API Tests And Build
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-      - name: Set up Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "25"
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-      - name: Test the site API
-        run: bash ./gradlew test --tests 'com.cloudcomment.site.api.SiteControllerTests' --no-daemon
-      - name: Build the backend JAR
-        run: bash ./gradlew bootJar --no-daemon
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+      - name: Test the site API in Compose
+        run: docker compose run --build --rm -T tests
+      - name: Build the backend image and JAR
+        run: docker compose build backend
