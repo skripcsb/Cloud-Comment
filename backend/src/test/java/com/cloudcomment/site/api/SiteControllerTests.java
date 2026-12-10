@@ -204,7 +204,7 @@ class SiteControllerTests {
                       "allowedOrigins": ["https://Lab3-CC.Example.com:443"]
                     }
                     """))
-            .andExpect(status().isOk())
+            .andExpect(status().isCreated())
             .andExpect(jsonPath("$.id", is(site.id().toString())))
             .andExpect(jsonPath("$.ownerId", is(currentUser.id().toString())))
             .andExpect(jsonPath("$.name", is("Cloud-Comment Lab 3")))
